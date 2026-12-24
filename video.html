@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+  TikTok's official player for the videos Khawik shows. Published at https://abdulrahman1sa.github.io/nawa-app-site/video.html
+  (repository nawa-app-site); the source is site/video.html in the app's repository.
+  Why it exists: TikTok limits its player per website. The iPhone app has no website address, so TikTok refused it
+  (error 2005). On this page TikTok sees Nawa's own site. The page stores nothing and only passes the player's messages on.
+  Address: video.html#<video id>
+-->
+<html lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src https://www.tiktok.com; base-uri 'none'; form-action 'none'">
+  <title>مشغّل الفديو — نوى</title>
+  <style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden } iframe { display: block; width: 100%; height: 100%; border: 0 }</style>
+</head>
+<body>
+<script>
+  (function () {
+    var TIKTOK = 'https://www.tiktok.com', START_TIMEOUT_MS = 2000, hasStarted = false;
+    var id = location.hash.slice(1);
+    if (!/^\d{15,21}$/.test(id)) return;
+    var frame = document.createElement('iframe');
+    frame.title = 'TikTok';
+    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.src = TIKTOK + '/player/v1/' + id + '?autoplay=1&rel=0&music_info=0&description=0';
+    function tell(type) { frame.contentWindow.postMessage({ 'x-tiktok-player': true, type: type }, TIKTOK); }
+    window.addEventListener('message', function (event) {
+      if (event.source !== frame.contentWindow || event.origin !== TIKTOK || !event.data || !event.data['x-tiktok-player']) return;
+      if (event.data.type === 'onStateChange') hasStarted = true;
+      // Sound needs a tap on some systems, and the player does not always say so: start silent instead of not at all.
+      if (event.data.type === 'onPlayerReady') setTimeout(function () { if (!hasStarted) { tell('mute'); tell('play'); } }, START_TIMEOUT_MS);
+      // Only the state of a public video is passed on, so any parent may read it (the app's own address is not a website).
+      if (window.parent !== window) window.parent.postMessage(event.data, '*');
+    });
+    document.body.appendChild(frame);
+  })();
+</script>
+</body>
+</html>
